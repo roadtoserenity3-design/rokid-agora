@@ -180,6 +180,7 @@
     render();
     try {
       const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
       u.onend = () => { engine.clearSpeaking(); render(); };
       speechSynthesis.speak(u);
     } catch {

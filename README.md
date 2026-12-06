@@ -5,9 +5,12 @@ users. Built for the Physical AI Hackathon Korea 2026 (Agora × Rokid).
 
 The wearer sees the other person's speech as captions in the HUD while keeping eye contact, and gets
 a bright top-of-view alert for important sounds (a passing car, a siren). They can also reply hands-free:
-browse a short list of quick phrases and tap to have the glasses speak the chosen phrase aloud (TTS),
-so the conversation goes both ways. It is an assistive aid, not a guarantee of complete captions or
-hazard detection.
+browse a short list of quick Korean phrases and tap to have the glasses speak the chosen phrase aloud
+(TTS), so the conversation goes both ways. It is an assistive aid, not a guarantee of complete captions
+or hazard detection.
+
+Language: captions are English (demo for the international event); the spoken quick-reply phrases are
+Korean (the user is Deaf in Korea and replies to Korean speakers). Both are configurable.
 
 ## What this is
 
