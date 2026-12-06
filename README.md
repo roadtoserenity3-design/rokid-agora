@@ -1,7 +1,9 @@
-# live-caption glasses (codename)
+# 보임 (Boim)
+
+"보임" means *made visible* — speech and important sounds, made visible.
 
 Live English captions and environmental sound alerts on Rokid glasses for Deaf and hard-of-hearing
-users. Built for the Physical AI Hackathon Korea 2026 (Agora × Rokid).
+users, with hands-free Korean voice replies. Built for the Physical AI Hackathon Korea 2026 (Agora × Rokid).
 
 The wearer sees the other person's speech as captions in the HUD while keeping eye contact, and gets
 a bright top-of-view alert for important sounds (a passing car, a siren). They can also reply hands-free:
