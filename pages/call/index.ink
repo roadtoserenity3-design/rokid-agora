@@ -2,6 +2,7 @@
   import configuration from '../../configuration.js';
   import { createEngine } from './engine.js';
   import { createAsr } from './asr.js';
+  import { createTts } from './tts.js';
 
   const STATUS_LABEL = {
     ready: 'Ready',
@@ -25,6 +26,11 @@
       has0: false, has1: false, has2: false,
       cls0: 'prev', cls1: 'prev', cls2: 'cur',
       hasInterim: false, interimSpeaker: '', interimText: '',
+      // reply mode (the "send" half)
+      replyOpen: false,
+      replyCurrent: '',
+      replyIndex: '',
+      speaking: false,
       // bottom status row
       showDot: false,
       dotFast: false,
@@ -46,6 +52,11 @@
           this.render();
         },
       });
+      this.tts = createTts({
+        onStart: (t) => { this.engine.setSpeaking(t); this.render(); },
+        onEnd: () => { this.engine.clearSpeaking(); this.render(); },
+        onError: () => { this.engine.clearSpeaking(); this.render(); },
+      });
       this.ticker = setInterval(() => {
         if (this.unloaded) return;
         this.engine.tick();
@@ -60,9 +71,31 @@
     },
     onKeyUp(event) {
       if (this.unloaded) return;
-      // Temple touchpad (GlobalHook) or Enter toggles listening. Back exits via the host.
-      if (event.code === 'GlobalHook' || event.code === 'Enter') {
-        event.preventDefault && event.preventDefault();
+      const code = event.code;
+      const prevent = () => event.preventDefault && event.preventDefault();
+      if (this.engine.repliesOpen()) {
+        // Reply mode: swipe to browse phrases, tap to speak, back to close.
+        if (code === 'ArrowUp' || code === 'ArrowDown') {
+          prevent();
+          this.engine.moveReply(code === 'ArrowUp' ? -1 : 1);
+          this.render();
+        } else if (code === 'GlobalHook' || code === 'Enter') {
+          prevent();
+          this.speakCurrent();
+        } else if (code === 'Backspace') {
+          prevent();
+          this.engine.closeReplies();
+          this.render();
+        }
+        return;
+      }
+      // Caption mode: swipe opens replies, tap toggles listening.
+      if (code === 'ArrowUp' || code === 'ArrowDown') {
+        prevent();
+        this.engine.openReplies();
+        this.render();
+      } else if (code === 'GlobalHook' || code === 'Enter') {
+        prevent();
         this.toggle();
       }
     },
@@ -91,6 +124,10 @@
         hasInterim: !!v.interim,
         interimSpeaker: v.interim ? v.interim.speaker : '',
         interimText: v.interim ? v.interim.text : '',
+        replyOpen: v.mode === 'reply',
+        replyCurrent: v.reply ? v.reply.current : '',
+        replyIndex: v.reply ? (v.reply.cursor + 1) + ' / ' + v.reply.phrases.length : '',
+        speaking: !!(v.reply && v.reply.speaking),
         showDot: v.status === 'ready' || v.status === 'listening' || v.status === 'caption',
         dotFast: v.status === 'listening',
         statusLabel: topOffline ? '' : this.started ? (STATUS_LABEL[v.status] || '') : 'Tap to start',
@@ -109,6 +146,19 @@
       this.started = false;
       this.asr && this.asr.stop();
       this.engine.setPhase('idle');
+      this.render();
+    },
+    // Reply mode: open the phrase picker, speak the selected phrase, close.
+    openReplies() {
+      this.engine.openReplies();
+      this.render();
+    },
+    speakCurrent() {
+      const text = this.engine.currentReply();
+      if (text) this.tts.speak(text);
+    },
+    closeReplies() {
+      this.engine.closeReplies();
       this.render();
     },
     // Demo helper for soundAlerts: 'mock'. Bind to a gesture or call from tools if desired.
@@ -130,7 +180,12 @@
   </view>
 
   <view class="body">
-    <view ink:if="{{isError}}" class="error-row">
+    <view ink:if="{{replyOpen}}" class="reply" catchtap="speakCurrent">
+      <text class="reply-head">{{speaking ? 'Speaking…' : 'Reply · tap to speak'}}</text>
+      <text class="reply-phrase {{speaking ? 'on' : ''}}">{{replyCurrent}}</text>
+      <text class="reply-meta">{{replyIndex}} · swipe to change · back to close</text>
+    </view>
+    <view ink:elif="{{isError}}" class="error-row">
       <text class="err-glyph">&#9650;</text>
       <text class="err-text">Caption error</text>
     </view>
@@ -240,6 +295,16 @@
   .error-row.warn { border-color: var(--g72); }
   .err-glyph { font-size: 18px; color: var(--g100); }
   .err-text { font-size: 16px; font-weight: 500; color: var(--g72); }
+
+  /* reply mode: one phrase at a time, swipe to change, tap to speak */
+  .reply { width: 100%; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .reply-head {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--g48);
+  }
+  .reply-phrase { width: 100%; font-size: 24px; line-height: 30px; font-weight: 600; color: var(--g72); }
+  .reply-phrase.on { color: var(--g100); }
+  .reply-meta { font-size: 11px; letter-spacing: 0.04em; color: var(--g48); }
 
   /* bottom: status */
   .status {

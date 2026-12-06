@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCaptionModel } from '../pages/call/captions.js';
 import { createSoundEventModel } from '../pages/call/sound-events.js';
+import { createReplyModel } from '../pages/call/replies.js';
 import { createEngine } from '../pages/call/engine.js';
 
 test('captions roll to at most maxLines, newest kept', () => {
@@ -81,4 +82,32 @@ test('engine error states are distinct from ready', () => {
   assert.equal(e.getView().status, 'asr-error');
   e.setPhase('offline');
   assert.equal(e.getView().status, 'offline');
+});
+
+test('reply model: closed by default, wraps around, tracks speaking', () => {
+  const r = createReplyModel({ phrases: ['Yes.', 'No.', 'Thank you.'] });
+  assert.equal(r.isOpen(), false);
+  r.open();
+  assert.equal(r.current(), 'Yes.');
+  r.move(-1); // wrap to last
+  assert.equal(r.current(), 'Thank you.');
+  r.move(1); // wrap to first
+  assert.equal(r.current(), 'Yes.');
+  r.setSpeaking('Yes.');
+  assert.equal(r.getState().speaking, 'Yes.');
+  r.clearSpeaking();
+  assert.equal(r.getState().speaking, null);
+});
+
+test('engine reply mode: mode flips, move ignored while closed', () => {
+  const e = createEngine({ replies: { phrases: ['Yes.', 'No.'] } });
+  assert.equal(e.getView().mode, 'caption');
+  e.moveReply(1); // ignored while closed
+  e.openReplies();
+  assert.equal(e.getView().mode, 'reply');
+  assert.equal(e.currentReply(), 'Yes.');
+  e.moveReply(1);
+  assert.equal(e.currentReply(), 'No.');
+  e.closeReplies();
+  assert.equal(e.getView().mode, 'caption');
 });

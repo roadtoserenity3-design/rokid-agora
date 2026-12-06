@@ -48,6 +48,12 @@
   .err-glyph { font-size:18px; color:var(--g100); }
   .err-text { font-size:16px; font-weight:500; color:var(--g72); }
 
+  .reply { width:100%; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+  .reply-head { font-size:11px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--g48); }
+  .reply-phrase { width:100%; font-size:24px; line-height:30px; font-weight:600; color:var(--g72); }
+  .reply-phrase.on { color:var(--g100); }
+  .reply-meta { font-size:11px; letter-spacing:.04em; color:var(--g48); }
+
   .status { display:flex; flex-direction:row; align-items:center; gap:8px; min-height:20px; }
   .dot { font-size:12px; color:var(--g100); animation:pulse 1.6s infinite; }
   .dot.fast { animation-duration:.6s; }
@@ -73,6 +79,12 @@
     <button data-phase="asr-error">ASR error (S4)</button>
     <button data-phase="offline">Offline (S4)</button>
     <button data-clear>Clear</button>
+    <div class="sep"></div>
+    <button id="replyOpen">Open replies (S6)</button>
+    <button id="replyPrev">◀ prev</button>
+    <button id="replyNext">next ▶</button>
+    <button id="replySpeak">Speak ▶</button>
+    <button id="replyClose">Close replies</button>
   </div>
 
   <div class="stage-label">Presenter mirror:</div>
@@ -98,7 +110,12 @@
       html += `<div class="alert ${v.sound.safety ? 'safety' : ''}"><span class="alert-mark">${v.sound.safety ? '!' : '•'}</span><span class="alert-label">${esc(v.sound.label)}</span></div>`;
     }
     html += '<div class="body">';
-    if (v.status === 'asr-error') {
+    if (v.mode === 'reply') {
+      const r = v.reply;
+      html += `<div class="reply"><span class="reply-head">${r.speaking ? 'Speaking…' : 'Reply · tap to speak'}</span>` +
+        `<span class="reply-phrase ${r.speaking ? 'on' : ''}">${esc(r.current)}</span>` +
+        `<span class="reply-meta">${r.cursor + 1} / ${r.phrases.length} · swipe to change · back to close</span></div>`;
+    } else if (v.status === 'asr-error') {
       html += '<div class="error-row"><span class="err-glyph">▲</span><span class="err-text">Caption error</span></div>';
     } else {
       html += '<div class="lines">';
@@ -150,6 +167,25 @@
   document.querySelectorAll('[data-phase]').forEach((b) => (b.onclick = () => { started = true; engine.setPhase(b.dataset.phase); render(); }));
   document.querySelector('[data-silence]').onclick = () => { engine.setPhase('listening'); started = true; render(); };
   document.querySelector('[data-clear]').onclick = () => { engine.reset(); started = false; render(); };
+
+  // Reply mode: browse phrases and actually speak via the browser's speechSynthesis.
+  document.getElementById('replyOpen').onclick = () => { engine.openReplies(); render(); };
+  document.getElementById('replyPrev').onclick = () => { engine.moveReply(-1); render(); };
+  document.getElementById('replyNext').onclick = () => { engine.moveReply(1); render(); };
+  document.getElementById('replyClose').onclick = () => { engine.closeReplies(); render(); };
+  document.getElementById('replySpeak').onclick = () => {
+    const text = engine.currentReply();
+    if (!text) return;
+    engine.setSpeaking(text);
+    render();
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = () => { engine.clearSpeaking(); render(); };
+      speechSynthesis.speak(u);
+    } catch {
+      setTimeout(() => { engine.clearSpeaking(); render(); }, 1200);
+    }
+  };
 
   render();
 </script>

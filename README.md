@@ -4,8 +4,10 @@ Live English captions and environmental sound alerts on Rokid glasses for Deaf a
 users. Built for the Physical AI Hackathon Korea 2026 (Agora × Rokid).
 
 The wearer sees the other person's speech as captions in the HUD while keeping eye contact, and gets
-a bright top-of-view alert for important sounds (a passing car, a siren). It is an assistive aid, not
-a guarantee of complete captions or hazard detection.
+a bright top-of-view alert for important sounds (a passing car, a siren). They can also reply hands-free:
+browse a short list of quick phrases and tap to have the glasses speak the chosen phrase aloud (TTS),
+so the conversation goes both ways. It is an assistive aid, not a guarantee of complete captions or
+hazard detection.
 
 ## What this is
 
@@ -17,9 +19,16 @@ a guarantee of complete captions or hazard detection.
 
 ## Priorities
 
-- P0 English live captions (speech → HUD). The core.
+- P0 English live captions (speech → HUD). The core. "Receive".
 - P1 environmental sound alerts (car / siren). Assistive; detection accuracy is UNVERIFIED.
-- P2 speaker direction, names, translation.
+- P1 two-way reply: quick phrases spoken aloud via TTS. "Send".
+- P2 speaker direction, names, translation, AI-suggested replies.
+
+## Interaction (temple touchpad)
+
+- Caption mode (default): tap toggles listening; swipe opens the reply picker.
+- Reply mode: swipe changes the phrase, tap speaks it (TTS), back returns to captions.
+- Emergency alerts (offline / sound) show in both modes.
 
 ## Providers (`configuration.js`)
 

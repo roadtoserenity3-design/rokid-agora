@@ -10,15 +10,39 @@
 
 import { createCaptionModel } from './captions.js';
 import { createSoundEventModel } from './sound-events.js';
+import { createReplyModel } from './replies.js';
 
 export function createEngine(opts = {}) {
   const captions = createCaptionModel(opts.captions);
   const sounds = createSoundEventModel(opts.sounds);
+  const replies = createReplyModel(opts.replies);
   let phase = 'idle'; // idle | listening | asr-error | offline
 
   return {
     setPhase(p) {
       phase = p;
+    },
+    // reply mode (the "send" half): browse quick phrases, speak one aloud via TTS
+    openReplies() {
+      replies.open();
+    },
+    closeReplies() {
+      replies.close();
+    },
+    repliesOpen() {
+      return replies.isOpen();
+    },
+    moveReply(delta) {
+      replies.move(delta);
+    },
+    currentReply() {
+      return replies.current();
+    },
+    setSpeaking(text) {
+      replies.setSpeaking(text);
+    },
+    clearSpeaking() {
+      replies.clearSpeaking();
     },
     onInterim(text) {
       captions.setInterim(text);
@@ -38,18 +62,28 @@ export function createEngine(opts = {}) {
     reset() {
       captions.clear();
       sounds.clear();
+      replies.close();
       phase = 'idle';
     },
     getView(now = Date.now()) {
       const cap = captions.getState();
       const sound = sounds.getState();
+      const reply = replies.getState();
       let status;
       if (phase === 'asr-error') status = 'asr-error';
       else if (phase === 'offline') status = 'offline';
       else if (cap.interim) status = 'listening';
       else if (cap.lines.length) status = 'caption';
       else status = 'ready';
-      return { status, phase, lines: cap.lines, interim: cap.interim, sound };
+      return {
+        status,
+        phase,
+        mode: reply.open ? 'reply' : 'caption',
+        lines: cap.lines,
+        interim: cap.interim,
+        sound,
+        reply,
+      };
     },
   };
 }
