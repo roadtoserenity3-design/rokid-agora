@@ -14,14 +14,13 @@
   export default {
     data: {
       started: false,
-      // top sound-alert zone
+      // top zone: emergency offline alert takes precedence over a sound alert
+      topOffline: false,
       hasSound: false,
       soundLabel: '',
       soundSafety: false,
-      // body: error states vs caption lines
+      // body: ASR (caption) error vs caption lines
       isError: false,
-      isOffline: false,
-      errText: '',
       l0: null, l1: null, l2: null,
       has0: false, has1: false, has2: false,
       cls0: 'prev', cls1: 'prev', cls2: 'cur',
@@ -77,13 +76,13 @@
       let lastIdx = -1;
       if (l2) lastIdx = 2; else if (l1) lastIdx = 1; else if (l0) lastIdx = 0;
       const curFinal = v.interim ? -1 : lastIdx;
+      const topOffline = v.status === 'offline';
       this.setData({
-        hasSound: !!v.sound,
+        topOffline,
+        hasSound: !!v.sound && !topOffline,
         soundLabel: v.sound ? v.sound.label : '',
         soundSafety: !!(v.sound && v.sound.safety),
         isError: v.status === 'asr-error',
-        isOffline: v.status === 'offline',
-        errText: v.status === 'asr-error' ? 'Caption error' : v.status === 'offline' ? 'No mic / Offline' : '',
         l0, l1, l2,
         has0: !!l0, has1: !!l1, has2: !!l2,
         cls0: curFinal === 0 ? 'cur' : 'prev',
@@ -94,7 +93,7 @@
         interimText: v.interim ? v.interim.text : '',
         showDot: v.status === 'ready' || v.status === 'listening' || v.status === 'caption',
         dotFast: v.status === 'listening',
-        statusLabel: this.started ? (STATUS_LABEL[v.status] || '') : 'Tap to start',
+        statusLabel: topOffline ? '' : this.started ? (STATUS_LABEL[v.status] || '') : 'Tap to start',
       });
     },
     toggle() {
@@ -121,7 +120,11 @@
 </script>
 
 <page class="screen">
-  <view ink:if="{{hasSound}}" class="alert {{soundSafety ? 'alert-safety' : ''}}">
+  <view ink:if="{{topOffline}}" class="top-alert">
+    <text class="top-alert-glyph">&#9650;</text>
+    <text class="top-alert-label">No mic / Offline</text>
+  </view>
+  <view ink:elif="{{hasSound}}" class="alert {{soundSafety ? 'alert-safety' : ''}}">
     <text class="alert-mark">{{soundSafety ? '!' : '•'}}</text>
     <text class="alert-label">{{soundLabel}}</text>
   </view>
@@ -129,11 +132,7 @@
   <view class="body">
     <view ink:if="{{isError}}" class="error-row">
       <text class="err-glyph">&#9650;</text>
-      <text class="err-text">{{errText}}</text>
-    </view>
-    <view ink:elif="{{isOffline}}" class="error-row warn">
-      <text class="err-glyph">&#9650;</text>
-      <text class="err-text">{{errText}}</text>
+      <text class="err-text">Caption error</text>
     </view>
     <view ink:else class="lines">
       <view ink:if="{{has0}}" class="line {{cls0}}">
@@ -177,14 +176,35 @@
     --g12: rgba(64, 255, 94, 0.12);
   }
 
-  /* top: environmental sound alert */
+  /* top: emergency offline/mic alert — most prominent, spans the top */
+  .top-alert {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 16px;
+    border-width: 2px;
+    border-style: solid;
+    border-color: var(--g100);
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .top-alert-glyph { font-size: 26px; color: var(--g100); }
+  .top-alert-label {
+    font-size: 22px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--g100);
+  }
+
+  /* top: environmental sound alert (bigger than before) */
   .alert {
     flex-direction: row;
     align-items: center;
     align-self: center;
-    gap: 8px;
-    min-height: 22px;
-    padding: 2px 12px;
+    gap: 10px;
+    min-height: 32px;
+    padding: 5px 18px;
     border-width: 1px;
     border-style: solid;
     border-color: var(--g48);
@@ -192,9 +212,9 @@
     flex-shrink: 0;
   }
   .alert-safety { border-color: var(--g100); border-width: 2px; }
-  .alert-mark { font-size: 14px; font-weight: 700; color: var(--g100); }
+  .alert-mark { font-size: 18px; font-weight: 700; color: var(--g100); }
   .alert-label {
-    font-size: 13px; font-weight: 500; letter-spacing: 0.06em;
+    font-size: 17px; font-weight: 600; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--g100);
   }
 

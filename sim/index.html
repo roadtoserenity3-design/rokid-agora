@@ -21,11 +21,18 @@
             display:flex; flex-direction:column; margin:0 auto; overflow:hidden; }
   .screen::after { content:"Glasses view (480×352)"; position:absolute; top:8px; right:12px; font-size:10px; color:#2c5; opacity:.5; }
 
-  .alert { align-self:center; display:flex; flex-direction:row; align-items:center; gap:8px;
-           min-height:22px; padding:2px 12px; border:1px solid var(--g48); border-radius:999px; }
+  .top-alert { align-self:stretch; display:flex; flex-direction:row; align-items:center; justify-content:center;
+               gap:12px; min-height:44px; padding:6px 16px; border:2px solid var(--g100); border-radius:6px;
+               animation:emgblink 1s infinite; }
+  .top-alert-glyph { font-size:26px; color:var(--g100); }
+  .top-alert-label { font-size:22px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--g100); }
+  @keyframes emgblink { 0%,100%{opacity:1} 50%{opacity:.55} }
+
+  .alert { align-self:center; display:flex; flex-direction:row; align-items:center; gap:10px;
+           min-height:32px; padding:5px 18px; border:1px solid var(--g48); border-radius:999px; }
   .alert.safety { border:2px solid var(--g100); }
-  .alert-mark { font-size:14px; font-weight:700; color:var(--g100); }
-  .alert-label { font-size:13px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--g100); }
+  .alert-mark { font-size:18px; font-weight:700; color:var(--g100); }
+  .alert-label { font-size:17px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--g100); }
 
   .body { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; }
   .lines { display:flex; flex-direction:column; gap:8px; }
@@ -83,15 +90,16 @@
 
   function render() {
     const v = engine.getView();
+    const topOffline = v.status === 'offline';
     let html = '';
-    if (v.sound) {
+    if (topOffline) {
+      html += '<div class="top-alert"><span class="top-alert-glyph">▲</span><span class="top-alert-label">No mic / Offline</span></div>';
+    } else if (v.sound) {
       html += `<div class="alert ${v.sound.safety ? 'safety' : ''}"><span class="alert-mark">${v.sound.safety ? '!' : '•'}</span><span class="alert-label">${esc(v.sound.label)}</span></div>`;
     }
     html += '<div class="body">';
     if (v.status === 'asr-error') {
       html += '<div class="error-row"><span class="err-glyph">▲</span><span class="err-text">Caption error</span></div>';
-    } else if (v.status === 'offline') {
-      html += '<div class="error-row warn"><span class="err-glyph">▲</span><span class="err-text">No mic / Offline</span></div>';
     } else {
       html += '<div class="lines">';
       const last = v.interim ? -1 : v.lines.length - 1;
@@ -103,7 +111,7 @@
     }
     html += '</div>';
     const showDot = ['ready', 'listening', 'caption'].includes(v.status);
-    const label = started ? ({ ready: 'Ready', listening: 'Listening', caption: 'Listening', 'asr-error': 'Caption error', offline: 'No mic / Offline' }[v.status] || '') : 'Tap to start';
+    const label = topOffline ? '' : started ? ({ ready: 'Ready', listening: 'Listening', caption: 'Listening', 'asr-error': 'Caption error' }[v.status] || '') : 'Tap to start';
     html += `<div class="status">${showDot ? `<span class="dot ${v.status === 'listening' ? 'fast' : ''}">●</span>` : ''}<span class="status-label">${label}</span></div>`;
     screen.innerHTML = html;
   }
