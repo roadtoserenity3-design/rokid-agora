@@ -19,11 +19,23 @@ function createLocalAsr({ onInterim, onFinal, onState } = {}) {
   let recognition = null;
   let running = false;
 
+  let loggedShape = false;
   function parseResult(event) {
+    // One-time log of the raw event shape so we can confirm/fix parsing on the real device
+    // (the AIUI 'speech' runtime does not document SpeechRecognition's event shape).
+    if (!loggedShape) {
+      loggedShape = true;
+      try {
+        console.log('[boim] asr onresult keys:', Object.keys(event || {}).join(','),
+          'resultIndex=', event && event.resultIndex,
+          'resultsLen=', event && event.results && event.results.length);
+      } catch {}
+    }
     // Defensive: tolerate both indexed-result and simpler shapes.
     const results = event && event.results;
     if (!results) {
       if (event && typeof event.transcript === 'string') {
+        console.log('[boim] asr flat transcript:', event.transcript, 'final=', !!event.isFinal);
         (event.isFinal ? onFinal : onInterim)?.(event.transcript);
       }
       return;
@@ -33,6 +45,7 @@ function createLocalAsr({ onInterim, onFinal, onState } = {}) {
       const res = results[i];
       const text = res && res[0] ? res[0].transcript : res && res.transcript;
       if (!text) continue;
+      console.log('[boim] asr', res.isFinal ? 'final:' : 'interim:', text);
       if (res.isFinal) onFinal?.(text);
       else onInterim?.(text);
     }
