@@ -1,0 +1,16 @@
+# secrets — never commit
+.env
+.env.*
+!.env.example
+configuration.local.js
+examples/**/configuration.local.js
+
+# build / deps
+node_modules/
+*.aix
+.aix/
+dist/
+.DS_Store
+
+# logs
+*.log

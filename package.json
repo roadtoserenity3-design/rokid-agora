@@ -1,0 +1,12 @@
+{
+  "name": "live-caption-glasses",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live English captions + environmental sound alerts on Rokid glasses for Deaf / hard-of-hearing users (Physical AI Hackathon Korea 2026).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "sim": "node -e \"console.log('Open sim/index.html with a static server, e.g. npx serve . then visit /sim/')\""
+  },
+  "license": "MIT"
+}
